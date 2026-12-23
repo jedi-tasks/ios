@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 
 @main
@@ -15,15 +16,24 @@ struct TasksApp: App {
                 sync.startDemo()
                 self.database = database
                 _sync = State(initialValue: sync)
+                Self.registerIntentDependencies(database: database, sync: sync)
                 return
             }
             #endif
             let database = try AppDatabase.makeShared()
             self.database = database
-            _sync = State(initialValue: SyncEngine(database: database))
+            let sync = SyncEngine(database: database)
+            _sync = State(initialValue: sync)
+            Self.registerIntentDependencies(database: database, sync: sync)
         } catch {
             fatalError("Не удалось открыть базу данных: \(error)")
         }
+    }
+
+    /// Siri и «Команды» работают с теми же базой и синком, что и окно (процесс может стартовать без окна).
+    private static func registerIntentDependencies(database: AppDatabase, sync: SyncEngine) {
+        AppDependencyManager.shared.add(dependency: database)
+        AppDependencyManager.shared.add(dependency: sync)
     }
 
     var body: some Scene {

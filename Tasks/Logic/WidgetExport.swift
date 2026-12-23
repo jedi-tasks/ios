@@ -52,6 +52,18 @@ private extension WidgetSnapshot {
 }
 
 enum WidgetExport {
+    /// Разовое обновление снимка — для Siri и «Команд», когда окна приложения нет.
+    static func refresh(database: AppDatabase) {
+        do {
+            let snapshot = WidgetSnapshot(board: try database.board())
+            guard snapshot != WidgetSnapshot.load() else { return }
+            try snapshot.save()
+            WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshot.widgetKind)
+        } catch {
+            logger.error("Не удалось обновить снимок виджета: \(error)")
+        }
+    }
+
     /// Пока приложение живо, держит снимок виджета актуальным. После выхода база пуста — снимок тоже.
     static func run(database: AppDatabase) async {
         var last = WidgetSnapshot.load()
